@@ -1,0 +1,44 @@
+erDiagram
+    categories ||--o{ products : "has"
+    regions ||--o{ customers : "located in"
+    customers ||--o{ orders : "places"
+    orders ||--o{ order_items : "contains"
+    products ||--o{ order_items : "included in"
+
+    categories {
+        integer category_id PK
+        varchar name UK
+        text description
+    }
+    regions {
+        integer region_id PK
+        varchar name UK
+        varchar country
+    }
+    customers {
+        integer customer_id PK
+        varchar full_name
+        varchar email UK
+        integer region_id FK
+        timestamp created_at
+    }
+    products {
+        integer product_id PK
+        varchar name
+        integer category_id FK
+        numeric price
+        integer in_stock
+    }
+    orders {
+        integer order_id PK
+        integer customer_id FK
+        date order_date
+        varchar status
+    }
+    order_items {
+        integer order_item_id PK
+        integer order_id FK
+        integer product_id FK
+        integer quantity
+        numeric unit_price
+    }

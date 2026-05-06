@@ -1,0 +1,280 @@
+-- Схема БД (CREATE TABLE) + примеры строк
+
+CREATE TABLE "public"."categories" (
+    "category_id" INTEGER NOT NULL DEFAULT nextval('categories_category_id_seq'::regclass),
+    "name" VARCHAR(100) NOT NULL,
+    "description" TEXT,
+    PRIMARY KEY ("category_id"),
+    UNIQUE ("name")
+);
+CREATE UNIQUE INDEX categories_name_key ON public.categories USING btree (name);
+
+CREATE TABLE "public"."customers" (
+    "customer_id" INTEGER NOT NULL DEFAULT nextval('customers_customer_id_seq'::regclass),
+    "full_name" VARCHAR(200) NOT NULL,
+    "email" VARCHAR(200),
+    "region_id" INTEGER NOT NULL,
+    "created_at" TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY ("customer_id"),
+    UNIQUE ("email"),
+    FOREIGN KEY ("region_id") REFERENCES "regions" ("region_id")
+);
+CREATE UNIQUE INDEX customers_email_key ON public.customers USING btree (email);
+CREATE INDEX idx_customers_region ON public.customers USING btree (region_id);
+
+CREATE TABLE "public"."order_items" (
+    "order_item_id" INTEGER NOT NULL DEFAULT nextval('order_items_order_item_id_seq'::regclass),
+    "order_id" INTEGER NOT NULL,
+    "product_id" INTEGER NOT NULL,
+    "quantity" INTEGER NOT NULL,
+    "unit_price" NUMERIC(10, 2) NOT NULL,
+    PRIMARY KEY ("order_item_id"),
+    FOREIGN KEY ("order_id") REFERENCES "orders" ("order_id") ON DELETE CASCADE,
+    FOREIGN KEY ("product_id") REFERENCES "products" ("product_id"),
+    CHECK ((quantity > 0)),
+    CHECK ((unit_price >= (0)::numeric))
+);
+CREATE INDEX idx_order_items_order ON public.order_items USING btree (order_id);
+
+CREATE TABLE "public"."orders" (
+    "order_id" INTEGER NOT NULL DEFAULT nextval('orders_order_id_seq'::regclass),
+    "customer_id" INTEGER NOT NULL,
+    "order_date" DATE NOT NULL,
+    "status" VARCHAR(20) NOT NULL DEFAULT 'new'::character varying,
+    PRIMARY KEY ("order_id"),
+    FOREIGN KEY ("customer_id") REFERENCES "customers" ("customer_id"),
+    CHECK (((status)::text = ANY ((ARRAY['new'::character varying, 'paid'::character varying, 'shipped'::character varying, 'cancelled'::character varying])::text[])))
+);
+CREATE INDEX idx_orders_customer ON public.orders USING btree (customer_id);
+
+CREATE TABLE "public"."products" (
+    "product_id" INTEGER NOT NULL DEFAULT nextval('products_product_id_seq'::regclass),
+    "name" VARCHAR(200) NOT NULL,
+    "category_id" INTEGER NOT NULL,
+    "price" NUMERIC(10, 2) NOT NULL,
+    "in_stock" INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY ("product_id"),
+    FOREIGN KEY ("category_id") REFERENCES "categories" ("category_id"),
+    CHECK ((price >= (0)::numeric))
+);
+CREATE INDEX idx_products_category ON public.products USING btree (category_id);
+
+CREATE TABLE "public"."regions" (
+    "region_id" INTEGER NOT NULL DEFAULT nextval('regions_region_id_seq'::regclass),
+    "name" VARCHAR(100) NOT NULL,
+    "country" VARCHAR(100) NOT NULL,
+    PRIMARY KEY ("region_id"),
+    UNIQUE ("name")
+);
+CREATE UNIQUE INDEX regions_name_key ON public.regions USING btree (name);
+
+-- Примеры данных (JSON)
+
+-- public.categories: showing 5 of 5 rows
+[
+  {
+    "category_id": 1,
+    "name": "Электроника",
+    "description": "Смартфоны, ноутбуки, аксессуары"
+  },
+  {
+    "category_id": 2,
+    "name": "Одежда",
+    "description": "Мужская и женская одежда"
+  },
+  {
+    "category_id": 3,
+    "name": "Книги",
+    "description": "Художественная и техническая литература"
+  },
+  {
+    "category_id": 4,
+    "name": "Спорт",
+    "description": "Спортивные товары и инвентарь"
+  },
+  {
+    "category_id": 5,
+    "name": "Дом и сад",
+    "description": "Товары для дома и сада"
+  }
+]
+
+-- public.customers: showing 5 of 7 rows
+[
+  {
+    "customer_id": 1,
+    "full_name": "Иван Петров",
+    "email": "ivan.petrov@example.com",
+    "region_id": 1,
+    "created_at": "2024-01-15T10:00:00"
+  },
+  {
+    "customer_id": 2,
+    "full_name": "Анна Смирнова",
+    "email": "anna.smirnova@example.com",
+    "region_id": 2,
+    "created_at": "2024-02-20T11:30:00"
+  },
+  {
+    "customer_id": 3,
+    "full_name": "Олег Кузнецов",
+    "email": "oleg.k@example.com",
+    "region_id": 3,
+    "created_at": "2024-03-05T14:15:00"
+  },
+  {
+    "customer_id": 4,
+    "full_name": "Мария Иванова",
+    "email": "maria.ivanova@example.com",
+    "region_id": 1,
+    "created_at": "2024-04-12T09:45:00"
+  },
+  {
+    "customer_id": 5,
+    "full_name": "Дмитрий Сидоров",
+    "email": "dmitry.s@example.com",
+    "region_id": 4,
+    "created_at": "2024-05-08T16:20:00"
+  }
+]
+
+-- public.order_items: showing 5 of 14 rows
+[
+  {
+    "order_item_id": 1,
+    "order_id": 1,
+    "product_id": 1,
+    "quantity": 1,
+    "unit_price": "65000.00"
+  },
+  {
+    "order_item_id": 2,
+    "order_id": 1,
+    "product_id": 3,
+    "quantity": 2,
+    "unit_price": "12500.00"
+  },
+  {
+    "order_item_id": 3,
+    "order_id": 2,
+    "product_id": 4,
+    "quantity": 3,
+    "unit_price": "1500.00"
+  },
+  {
+    "order_item_id": 4,
+    "order_id": 2,
+    "product_id": 5,
+    "quantity": 1,
+    "unit_price": "4900.00"
+  },
+  {
+    "order_item_id": 5,
+    "order_id": 3,
+    "product_id": 2,
+    "quantity": 1,
+    "unit_price": "145000.00"
+  }
+]
+
+-- public.orders: showing 5 of 9 rows
+[
+  {
+    "order_id": 1,
+    "customer_id": 1,
+    "order_date": "2024-08-01",
+    "status": "shipped"
+  },
+  {
+    "order_id": 2,
+    "customer_id": 1,
+    "order_date": "2024-08-15",
+    "status": "paid"
+  },
+  {
+    "order_id": 3,
+    "customer_id": 2,
+    "order_date": "2024-08-20",
+    "status": "shipped"
+  },
+  {
+    "order_id": 4,
+    "customer_id": 3,
+    "order_date": "2024-09-02",
+    "status": "cancelled"
+  },
+  {
+    "order_id": 5,
+    "customer_id": 4,
+    "order_date": "2024-09-10",
+    "status": "shipped"
+  }
+]
+
+-- public.products: showing 5 of 11 rows
+[
+  {
+    "product_id": 1,
+    "name": "Смартфон Pixel 8",
+    "category_id": 1,
+    "price": "65000.00",
+    "in_stock": 25
+  },
+  {
+    "product_id": 2,
+    "name": "Ноутбук ThinkPad X1",
+    "category_id": 1,
+    "price": "145000.00",
+    "in_stock": 8
+  },
+  {
+    "product_id": 3,
+    "name": "Беспроводные наушники",
+    "category_id": 1,
+    "price": "12500.00",
+    "in_stock": 60
+  },
+  {
+    "product_id": 4,
+    "name": "Футболка хлопок",
+    "category_id": 2,
+    "price": "1500.00",
+    "in_stock": 200
+  },
+  {
+    "product_id": 5,
+    "name": "Джинсы slim-fit",
+    "category_id": 2,
+    "price": "4900.00",
+    "in_stock": 80
+  }
+]
+
+-- public.regions: showing 5 of 5 rows
+[
+  {
+    "region_id": 1,
+    "name": "Москва",
+    "country": "Россия"
+  },
+  {
+    "region_id": 2,
+    "name": "Санкт-Петербург",
+    "country": "Россия"
+  },
+  {
+    "region_id": 3,
+    "name": "Новосибирск",
+    "country": "Россия"
+  },
+  {
+    "region_id": 4,
+    "name": "Алматы",
+    "country": "Казахстан"
+  },
+  {
+    "region_id": 5,
+    "name": "Минск",
+    "country": "Беларусь"
+  }
+]
